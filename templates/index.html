@@ -1,0 +1,125 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number Guessing Game</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Ambient Background Glows -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <main class="app-wrapper">
+        <!-- Main Interactive Game Card -->
+        <div class="box glass-panel">
+            <!-- 1. HOME SCREEN: Choose who guesses -->
+            {% if state == 'home' %}
+                <h2>Choose Game Mode</h2>
+                <form action="/set_mode" method="POST">
+                    <button type="submit" name="mode" value="comp_guesses" class="btn-mode">🤖 Computer Guesses Your Number</button>
+                    <button type="submit" name="mode" value="user_guesses" class="btn-mode">👤 You Guess Computer's Number</button>
+                </form>
+
+            <!-- 2. SETUP SCREEN: Enter range -->
+            {% elif state == 'setup' %}
+                <h2>Pick Your Number Range</h2>
+                <form action="/set_range" method="POST">
+                    <div class="input-group">
+                        <label>Minimum:</label>
+                        <input type="number" name="min_val" value="1" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Maximum:</label>
+                        <input type="number" name="max_val" value="100" required>
+                    </div>
+                    <button type="submit">Start Game</button>
+                </form>
+
+            <!-- 3A. PLAYING (Computer Guesses) -->
+            {% elif state == 'playing_comp' %}
+                <h2>Is your number</h2>
+                <div class="guess-highlight">{{ guess }}?</div>
+                <form action="/answer" method="POST">
+                    <button type="submit" name="response" value="yes" class="btn-yes">Yes!</button>
+                    <div class="btn-row">
+                        <button type="submit" name="response" value="higher" class="btn-secondary">No, Higher</button>
+                        <button type="submit" name="response" value="lower" class="btn-secondary">No, Lower</button>
+                    </div>
+                </form>
+                <div>
+                    <p class="info-badge">Current Range: {{ low }} to {{ high }}</p>
+                </div>
+
+            <!-- 3B. PLAYING (User Guesses) -->
+            {% elif state == 'playing_user' %}
+                <h2>Guess the Number!</h2>
+                {% if message %}
+                    <p class="message-banner">{{ message }}</p>
+                {% endif %}
+                <form action="/answer" method="POST">
+                    <div class="input-group">
+                        <input type="number" name="user_guess" placeholder="Enter your guess" required autofocus>
+                    </div>
+                    <button type="submit">Submit Guess</button>
+                </form>
+                <div>
+                    <p class="info-badge">Allowed Range: {{ low }} to {{ high }} | Attempts: {{ attempts }}</p>
+                </div>
+
+            <!-- 4A. WON (Computer Guessed It) -->
+            {% elif state == 'won_comp' %}
+                <h2>Yay! I found your number: {{ guess }}! 🎉</h2>
+                <form action="/reset" method="POST">
+                    <button type="submit">Play Again</button>
+                </form>
+
+            <!-- 4B. WON (User Guessed It) -->
+            {% elif state == 'won_user' %}
+                <h2>🎉 Awesome! You guessed the number {{ secret }} in {{ attempts }} attempts!</h2>
+                <form action="/reset" method="POST">
+                    <button type="submit">Play Again</button>
+                </form>
+
+            <!-- 5. CHEAT / ERROR SCREEN -->
+            {% elif state == 'cheat' %}
+                <h2>Oops! The clues don't match up.</h2>
+                <form action="/reset" method="POST">
+                    <button type="submit">Try Again</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <!-- Integrated Side Rules Card -->
+        <aside class="rules-box glass-panel">
+            <h3>📖 Quick Rules</h3>
+            <ul>
+                <li>
+                    <strong>Robot Mode:</strong>
+                    Think of a number. Guide the computer using <em>Higher</em>, <em>Lower</em>, or <em>Yes!</em>
+                </li>
+                <li>
+                    <strong>User Mode:</strong>
+                    Guess the secret number picked by the system using the high/low hints!
+                </li>
+            </ul>
+        </aside>
+    </main>
+
+    <!-- Confetti effect script when won -->
+    {% if state in ['won_comp', 'won_user'] %}
+        <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+        <script>
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 }
+            });
+        </script>
+    {% endif %}
+
+</body>
+</html>
